@@ -10,18 +10,17 @@ $('#run').onclick=async()=>{
   $('#run').disabled=true;$('#bar').style.display='block';$('#bar i').style.width='0';$('#msg').textContent='Đang khởi động engine...';
   $('#view').classList.remove('on');R=null;
   try{
-    const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pgn,seconds:+$('#secs').value||5,multipv:+$('#mpv').value||3,source:window.SRC||'manual'})});
-    const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
-    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
-      let k;while((k=buf.indexOf('\n\n'))>=0){const ev=JSON.parse(buf.slice(buf.indexOf('data: ')+6,k));buf=buf.slice(k+2);handle(ev)}}
-  }catch(e){$('#msg').textContent='Lỗi kết nối: '+e.message}
-  $('#run').disabled=false;
+    const d=await (await post('/api/analyze',{pgn,seconds:+$('#secs').value||5,multipv:+$('#mpv').value||3,source:window.SRC||'manual'})).json();
+    if(d.error){$('#msg').textContent=d.error;$('#bar').style.display='none';$('#run').disabled=false;return}
+    await attach('single');
+  }catch(e){$('#msg').textContent='Lỗi kết nối: '+e.message;$('#run').disabled=false}
 };
 function handle(ev){
   if(ev.type==='error'){$('#msg').textContent=ev.msg;$('#bar').style.display='none'}
   else if(ev.type==='meta'){const h=ev.headers;$('#eng').textContent=`${h.White||'Trắng'} – ${h.Black||'Đen'}  ·  ${ev.engine}  ·  ${ev.threads} luồng`;$('#msg').textContent='Đang phân tích...'}
   else if(ev.type==='progress'){$('#bar i').style.width=(100*ev.done/ev.total)+'%';$('#msg').textContent=`Đã xong ${ev.done}/${ev.total} thế cờ`}
   else if(ev.type==='result'){openResult(ev)}
+  else if(ev.type==='cancelled'){$('#msg').textContent='Đã hủy phân tích.';$('#bar').style.display='none'}
 }
 const pct=cp=>50+50*(2/(1+Math.exp(-0.00368208*cp))-1);
 const fmt=cp=>Math.abs(cp)>=9000?'#':(cp>0?'+':'')+(cp/100).toFixed(1);

@@ -74,3 +74,4 @@ select,input[type=text]{font:inherit;color:var(--ink);background:var(--raise);bo
 .cards4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.cards4 b{font-size:26px}
 .ph{margin-top:14px}.bar2{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:5px 0}.bar2 i{display:block;height:100%;background:var(--amber)}
 .m{color:var(--mute);font-size:13px}
+#job{display:flex;align-items:center;gap:12px;padding:10px 16px;margin:0 0 14px}#job[hidden]{display:none}#job span{flex:1;color:var(--mute)}

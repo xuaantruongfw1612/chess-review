@@ -1,10 +1,28 @@
 """Phần phân tích: chạy Stockfish (MultiPV), chấm điểm từng nước, phân loại, lưu cache."""
-import io, math, threading
+import io, math, os, signal, threading
 from config import HASH_MB, STOCKFISH, THREADS
 import chess, chess.engine, chess.pgn
 import db
 
 busy = threading.Lock()  # mỗi lúc chỉ một ván, để dồn hết luồng CPU cho ván đó
+
+
+class Ctl:
+    """Điều khiển một lượt phân tích từ luồng khác (dùng để hủy)."""
+    def __init__(self):
+        self.cancel = threading.Event()
+        self.engine = None
+
+    def stop(self):
+        self.cancel.set()
+        e = self.engine
+        if not e:
+            return
+        try:  # giết tiến trình Stockfish để dừng ngay, kể cả khi đang nghĩ dở
+            os.kill(e.transport.get_pid(), getattr(signal, "SIGKILL", signal.SIGTERM))
+        except Exception:
+            try: e.close()
+            except Exception: pass
 
 
 def win(cp):  # centipawn -> % xác suất thắng (công thức Lichess)
@@ -43,8 +61,9 @@ def evaluate(engine, board, limit, multipv):
     return (lines[0]["cp"] if lines else 0), lines
 
 
-def analyze(data):
-    """Generator phát sự kiện: meta, progress, result, error."""
+def analyze(data, ctl=None):
+    """Generator phát sự kiện: meta, progress, result, error, cancelled."""
+    ctl = ctl or Ctl()
     game = chess.pgn.read_game(io.StringIO(data.get("pgn", "")))
     moves = list(game.mainline_moves()) if game else []
     if not moves:
@@ -64,7 +83,11 @@ def analyze(data):
     engine = None
     try:
         engine = chess.engine.SimpleEngine.popen_uci(STOCKFISH)
+        ctl.engine = engine
         engine.configure({"Threads": THREADS, "Hash": HASH_MB})
+        if ctl.cancel.is_set():
+            yield {"type": "cancelled"}
+            return
         boards = [game.board()]
         for m in moves:
             b = boards[-1].copy(); b.push(m); boards.append(b)
@@ -73,6 +96,9 @@ def analyze(data):
 
         limit, ev, cands = chess.engine.Limit(time=seconds), [], []
         for i, b in enumerate(boards):
+            if ctl.cancel.is_set():
+                yield {"type": "cancelled"}
+                return
             cp, lines = evaluate(engine, b, limit, multipv)
             ev.append(cp); cands.append(lines)
             yield {"type": "progress", "done": i + 1, "total": len(boards)}
@@ -98,20 +124,24 @@ def analyze(data):
                "plies": plies, "summary": summary, "cands": cands}
         yield {"type": "result", **res, "id": db.save(key, res, source, seconds, multipv), "cached": False}
     except Exception as e:
-        yield {"type": "error", "msg": f"Lỗi engine: {e}"}
+        yield {"type": "cancelled"} if ctl.cancel.is_set() else {"type": "error", "msg": f"Lỗi engine: {e}"}
     finally:
+        ctl.engine = None
         if engine:
             try: engine.quit()
             except Exception: pass
         busy.release()
 
 
-def analyze_batch(data):
+def analyze_batch(data, ctl=None):
     """Phân tích lần lượt nhiều ván, chỉ gửi tóm tắt từng ván (kết quả đầy đủ nằm trong lịch sử)."""
+    ctl = ctl or Ctl()
     games = list(data.get("games", []))[:50]
     yield {"type": "batch", "total": len(games)}
     for i, pgn in enumerate(games):
-        for ev in analyze({**data, "pgn": pgn}):
+        if ctl.cancel.is_set():
+            break
+        for ev in analyze({**data, "pgn": pgn}, ctl):
             t = ev["type"]
             if t == "progress":
                 yield {"type": "b_progress", "i": i, "done": ev["done"], "total": ev["total"]}
@@ -119,4 +149,4 @@ def analyze_batch(data):
                 yield {"type": "b_done", "i": i, "id": ev["id"], "cached": ev["cached"], "summary": ev["summary"]}
             elif t == "error":
                 yield {"type": "b_error", "i": i, "msg": ev["msg"]}
-    yield {"type": "batch_end"}
+    yield {"type": "cancelled"} if ctl.cancel.is_set() else {"type": "batch_end"}

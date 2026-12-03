@@ -12,7 +12,7 @@ except ImportError:  # tự cài lần đầu, không cần venv
         subprocess.call(cmd + ["--break-system-packages"])
     importlib.invalidate_caches()
 
-THREADS = int(os.environ.get("THREADS", 3))
+THREADS = int(os.environ.get("THREADS", 4))
 HASH_MB = int(os.environ.get("HASH_MB", 2048))
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", 8000))

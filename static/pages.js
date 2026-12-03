@@ -1,10 +1,35 @@
 // Các tab: Nhập ván, Lịch sử, Thống kê, cùng đổi giao diện. Nạp sau app.js.
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
-async function stream(url,body,on){
-  const res=await post(url,body),rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+// ---- phân tích chạy nền: nối lại, theo dõi, hủy ----
+async function follow(on){
+  const res=await fetch('/api/job/stream'),rd=res.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
-    let k;while((k=buf.indexOf('\n\n'))>=0){on(JSON.parse(buf.slice(buf.indexOf('data: ')+6,k)));buf=buf.slice(k+2)}}}
+    let k;while((k=buf.indexOf('\n\n'))>=0){const ev=JSON.parse(buf.slice(buf.indexOf('data: ')+6,k));buf=buf.slice(k+2);if(ev.type!=='ping')on(ev)}}}
+function running(on,txt){$('#job').hidden=!on;$('#cancel').disabled=false;$('#run').disabled=on;$('#irun').disabled=on;if(txt!=null)$('#jtxt').textContent=txt}
+let BTOT=0;
+async function attach(kind,idx){
+  running(true,'Đang phân tích (chạy nền, có thể đóng trang)...');
+  try{await follow(ev=>kind==='single'?singleEv(ev):batchEv(ev,idx))}
+  catch(e){(kind==='single'?$('#msg'):$('#imsg')).textContent='Mất kết nối với server: '+e.message}
+  running(false);
+}
+function singleEv(ev){
+  if(ev.type==='progress')$('#jtxt').textContent=`Đang phân tích ${ev.done}/${ev.total} thế cờ`;
+  handle(ev);
+}
+function batchEv(ev,idx){
+  const st=idx&&idx[ev.i]!==undefined?$(`#ig${idx[ev.i]} .st`):null;
+  if(ev.type==='batch')BTOT=ev.total;
+  else if(ev.type==='b_progress'){$('#jtxt').textContent=`Hàng loạt: ván ${ev.i+1}/${BTOT} · ${ev.done}/${ev.total} thế cờ`;if(st)st.textContent=`· đang phân tích ${ev.done}/${ev.total}`}
+  else if(ev.type==='b_done'&&st){st.textContent=`· ✓ chính xác ${ev.summary.w.accuracy}% / ${ev.summary.b.accuracy}%`+(ev.cached?' (có sẵn) ':' ');
+    const nx=st.nextElementSibling;if(nx&&nx.matches('a'))nx.remove();st.insertAdjacentHTML('afterend',`<a href="#" data-id="${ev.id}">mở</a>`)}
+  else if(ev.type==='b_error'&&st)st.textContent='· lỗi: '+ev.msg;
+  else if(ev.type==='batch_end')$('#imsg').textContent='Xong. Kết quả đã lưu vào Lịch sử và Thống kê.';
+  else if(ev.type==='cancelled'){$('#imsg').textContent='Đã hủy. Các ván đã xong vẫn nằm trong Lịch sử.';
+    (idx||[]).forEach(i=>{const t=$(`#ig${i} .st`);if(t&&/chờ|đang/.test(t.textContent))t.textContent='· đã hủy'})}
+}
+$('#cancel').onclick=async()=>{$('#cancel').disabled=true;$('#jtxt').textContent='Đang hủy...';try{await post('/api/cancel',{})}catch(e){}};
 
 // ---- giao diện màu ----
 const th=$('#theme');th.value=document.documentElement.dataset.theme;
@@ -56,17 +81,13 @@ $('#ilist').onclick=e=>{
   $('#pgn').value=g.pgn;window.SRC=$('#isrc').value;$('#in').open=true;$('#view').classList.remove('on');$('#bar').style.display='none';$('#msg').textContent='Đã nạp ván. Chỉnh thời gian và số nước gợi ý rồi bấm Phân tích.';tab('analyze')};
 $('#irun').onclick=async()=>{
   const idx=[...document.querySelectorAll('.ick')].filter(c=>c.checked).map(c=>+c.dataset.i);if(!idx.length)return;
-  $('#irun').disabled=true;$('#imsg').textContent='Đang phân tích hàng loạt, giữ nguyên trang này...';
+  $('#imsg').textContent='Đang phân tích hàng loạt ở nền. Bạn có thể đóng trang và quay lại sau.';
   idx.forEach(i=>$(`#ig${i} .st`).textContent='· chờ');
-  try{await stream('/api/batch',{games:idx.map(i=>IMP[i].pgn),seconds:+$('#bsecs').value||3,multipv:1,source:$('#isrc').value},ev=>{
-    if(ev.type==='batch_end'){$('#imsg').textContent='Xong. Kết quả đã lưu vào Lịch sử và Thống kê.';return}
-    const i=idx[ev.i];if(i===undefined)return;const st=$(`#ig${i} .st`);
-    if(ev.type==='b_progress')st.textContent=`· đang phân tích ${ev.done}/${ev.total}`;
-    else if(ev.type==='b_done'){st.textContent=`· ✓ chính xác ${ev.summary.w.accuracy}% / ${ev.summary.b.accuracy}%`+(ev.cached?' (có sẵn) ':' ');
-      const nx=st.nextElementSibling;if(nx&&nx.matches('a'))nx.remove();st.insertAdjacentHTML('afterend',`<a href="#" data-id="${ev.id}">mở</a>`)}
-    else if(ev.type==='b_error')st.textContent='· lỗi: '+ev.msg})}
-  catch(e){$('#imsg').textContent='Lỗi: '+e.message}
-  $('#irun').disabled=false;
+  try{
+    const d=await (await post('/api/batch',{games:idx.map(i=>IMP[i].pgn),seconds:+$('#bsecs').value||3,multipv:1,source:$('#isrc').value})).json();
+    if(d.error){$('#imsg').textContent=d.error;idx.forEach(i=>$(`#ig${i} .st`).textContent='');return}
+    await attach('batch',idx);
+  }catch(e){$('#imsg').textContent='Lỗi: '+e.message}
 };
 
 // ---- thống kê ----
@@ -90,3 +111,8 @@ async function loadStats(p){
   <svg viewBox="0 0 600 84" preserveAspectRatio="none" style="width:100%;height:84px;display:block"><polyline points="${pts}" fill="none" style="stroke:var(--amber)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div>`;
   $('#spl').onchange=e=>loadStats(e.target.value);
 }
+
+// ---- mở lại trang khi đang có phân tích chạy nền: nối lại tiến độ ----
+(async()=>{try{const j=await (await fetch('/api/job')).json();if(!j.running)return;
+  if(j.kind==='single'){$('#bar').style.display='block';$('#msg').textContent='Đang phân tích (chạy nền)...';attach('single')}
+  else{tab('import');$('#imsg').textContent='Đang phân tích hàng loạt ở nền...';attach('batch',null)}}catch(e){}})();
