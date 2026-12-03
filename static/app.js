@@ -58,7 +58,7 @@ function render(){
   $('#cands').innerHTML='<div class="ch">Nước gợi ý tại thế cờ này</div>'+cd.map(c=>`<div class="cd" data-tip="${c.pv.join(' ')}"><b>${c.san}</b><span>${fmt(c.cp)}</span><span class="pv">${c.pv.slice(1).join(' ')}</span></div>`).join('');
   const gx=cur*600/R.plies.length;$('#gx').setAttribute('x1',gx);$('#gx').setAttribute('x2',gx);
   document.querySelectorAll('#moves button').forEach(b=>b.classList.toggle('cur',+b.dataset.i===cur));
-  const c=document.querySelector('#moves .cur');if(c)c.scrollIntoView({block:'nearest'});
+  const c=document.querySelector('#moves .cur'),m=$('#moves');if(c){const t=c.offsetTop,h=c.offsetHeight;if(t<m.scrollTop+4)m.scrollTop=Math.max(0,t-4);else if(t+h>m.scrollTop+m.clientHeight)m.scrollTop=t+h-m.clientHeight+4}
 }
 const tip=$('#tip');
 function place(x,y){const w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>innerWidth-8)x-=w+28;if(y+h>innerHeight-8)y-=h+32;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px'}

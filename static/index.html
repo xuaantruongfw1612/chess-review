@@ -17,16 +17,16 @@
 <div id="bar"><i></i></div><div id="msg"></div></div></details>
 
 <section id="view">
-<div>
-<div class="bw"><div id="ev" data-tip="Thanh lợi thế: phần trắng càng cao thì Trắng càng hơn, phần tối càng cao thì Đen càng hơn. Số là điểm (đơn vị tốt), # nghĩa là sắp chiếu hết"><i></i><b></b></div>
+<div><div class="bw"><div id="ev" data-tip="Thanh lợi thế: phần trắng càng cao thì Trắng càng hơn, phần tối càng cao thì Đen càng hơn. Số là điểm (đơn vị tốt), # nghĩa là sắp chiếu hết"><i></i><b></b></div>
 <div class="bd" data-tip="Ô vàng là nước vừa đi. Mũi tên vàng là nước engine cho là tốt hơn (chỉ hiện khi nước đi chưa phải tốt nhất)"><div id="board" role="img" aria-label="Bàn cờ"></div>
 <svg id="arr" viewBox="0 0 8 8"><defs><marker id="ah" markerWidth="3.2" markerHeight="3.2" refX="1.9" refY="1.6" orient="auto"><path d="M0,0L3.2,1.6L0,3.2z" style="fill:var(--amber)"/></marker></defs><line id="al" stroke-width=".17" stroke-linecap="round" opacity=".85" marker-end="url(#ah)" style="display:none;stroke:var(--amber)"/></svg></div></div>
-<div class="panel card" id="info"></div>
-<div class="panel" id="cands" data-tip="Các nước engine đánh giá tốt nhất ở thế cờ đang xem, kèm điểm (theo phía Trắng) và biến chính"></div>
 <svg id="graph" data-tip="Biểu đồ lợi thế theo từng nước: vùng sáng là phần Trắng nắm giữ. Bấm vào để nhảy tới nước đó" viewBox="0 0 600 84" preserveAspectRatio="none" aria-label="Biểu đồ lợi thế"></svg>
-<div class="row ctl"><button id="first" aria-label="Đầu" data-tip="Về thế cờ ban đầu (phím Home)">⏮</button><button id="prev" aria-label="Lùi" data-tip="Lùi một nước (phím ←)">◀</button><button id="next" aria-label="Tiến" data-tip="Tiến một nước (phím →)">▶</button><button id="last" aria-label="Cuối" data-tip="Tới nước cuối cùng (phím End)">⏭</button><button id="flip" data-tip="Quay bàn cờ để xem từ phía quân Đen">Lật bàn</button></div>
 </div>
-<div class="side"><div class="panel"><div class="acc" id="acc"></div><table id="sum"></table></div><div class="panel" id="moves"></div></div>
+<div class="side"><div class="panel card" id="info"></div>
+<div class="row ctl"><button id="first" aria-label="Đầu" data-tip="Về thế cờ ban đầu (phím Home)">⏮</button><button id="prev" aria-label="Lùi" data-tip="Lùi một nước (phím ←)">◀</button><button id="next" aria-label="Tiến" data-tip="Tiến một nước (phím →)">▶</button><button id="last" aria-label="Cuối" data-tip="Tới nước cuối cùng (phím End)">⏭</button><button id="flip" data-tip="Quay bàn cờ để xem từ phía quân Đen">Lật bàn</button></div>
+<div class="panel" id="cands" data-tip="Các nước engine đánh giá tốt nhất ở thế cờ đang xem, kèm điểm (theo phía Trắng) và biến chính"></div>
+<div class="panel" id="moves"></div>
+<div class="panel"><div class="acc" id="acc"></div><table id="sum"></table></div></div>
 </section></div>
 <div class="tab" id="t-import"><div class="panel" style="padding:18px"><div class="row" style="margin-top:0">
 <select id="isrc" aria-label="Nguồn" data-tip="Chọn trang web để lấy ván cờ"><option value="lichess">Lichess</option><option value="chesscom">Chess.com</option></select>
