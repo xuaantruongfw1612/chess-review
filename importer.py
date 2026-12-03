@@ -2,6 +2,7 @@
 import io, json, re, urllib.error, urllib.parse, urllib.request
 import config  # noqa: F401  (thiết lập thư viện)
 import chess.pgn
+import db
 
 UA = {"User-Agent": "chess-analyzer/1.0 (personal use)"}
 STD = ("Standard", "From Position")
@@ -23,7 +24,7 @@ def _parse(text):
     while (g := chess.pgn.read_game(f)) is not None:
         if g.headers.get("Variant", "Standard") in STD and list(g.mainline_moves()):
             h = g.headers
-            games.append({"pgn": g.accept(chess.pgn.StringExporter(headers=True, variations=False, comments=False)),
+            games.append({"key": db.make_key(g), "pgn": g.accept(chess.pgn.StringExporter(headers=True, variations=False, comments=False)),
                           "white": h.get("White", "?"), "black": h.get("Black", "?"), "result": h.get("Result", "*"),
                           "date": h.get("Date", "?"), "moves": len(list(g.mainline_moves()))})
     return games
@@ -59,4 +60,7 @@ def fetch(source, query, count=10):
         raise ValueError("Nguồn không hợp lệ.")
     if not games:
         raise ValueError("Không có ván cờ vua tiêu chuẩn nào.")
-    return games[:count]
+    games = games[:count]
+    for g in games:  # đánh dấu ván đã phân tích trước đó
+        g["done"] = db.find(g.pop("key"))
+    return games

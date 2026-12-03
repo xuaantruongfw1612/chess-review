@@ -41,10 +41,10 @@ $('#iget').onclick=async()=>{
   try{
     const d=await (await post('/api/import',{source:$('#isrc').value,query:q,count:+$('#icnt').value||10})).json();
     if(d.error)$('#imsg').textContent=d.error;
-    else{IMP=d.games;$('#imsg').textContent=`Tìm thấy ${IMP.length} ván.`;$('#ibatch').hidden=false;
-      $('#ilist').innerHTML=IMP.map((g,i)=>`<div class="panel g c" id="ig${i}"><input type="checkbox" class="ick" data-i="${i}" checked aria-label="Chọn ván">
-        <div><div class="t">${esc(g.white)} – ${esc(g.black)}</div><div class="m">${esc(g.result)} · ${esc(g.date)} · ${g.moves} nước <span class="st"></span></div></div>
-        <div class="a"><button data-view="${i}" data-tip="Phân tích ván này ngay trong tab Phân tích">Xem</button></div></div>`).join('')}
+    else{IMP=d.games;const nd=IMP.filter(g=>g.done).length;$('#imsg').textContent=`Tìm thấy ${IMP.length} ván`+(nd?`, trong đó ${nd} ván đã phân tích trước đó (được bỏ chọn sẵn).`:'.');$('#iall').checked=nd===0;$('#ibatch').hidden=false;
+      $('#ilist').innerHTML=IMP.map((g,i)=>`<div class="panel g c" id="ig${i}"><input type="checkbox" class="ick" data-i="${i}" ${g.done?'':'checked'} aria-label="Chọn ván">
+        <div><div class="t">${esc(g.white)} – ${esc(g.black)}</div><div class="m">${esc(g.result)} · ${esc(g.date)} · ${g.moves} nước <span class="st">${g.done?`· ✓ đã phân tích (${g.done.seconds}s, ${g.done.multipv} gợi ý) `:''}</span>${g.done?`<a href="#" data-id="${g.done.id}">mở</a>`:''}</div></div>
+        <div class="a"><button data-view="${i}" data-tip="${g.done?'Mở kết quả đã lưu trong lịch sử':'Nạp ván vào tab Phân tích để chỉnh rồi chạy'}">Xem</button></div></div>`).join('')}
   }catch(e){$('#imsg').textContent='Lỗi: '+e.message}
   $('#iget').disabled=false;
 };
@@ -52,7 +52,8 @@ $('#iall').onchange=e=>document.querySelectorAll('.ick').forEach(c=>c.checked=e.
 $('#ilist').onclick=e=>{
   const a=e.target.closest('a[data-id]');if(a){e.preventDefault();openId(a.dataset.id);return}
   const b=e.target.closest('button[data-view]');if(!b)return;
-  $('#pgn').value=IMP[+b.dataset.view].pgn;window.SRC=$('#isrc').value;tab('analyze');$('#run').click()};
+  const g=IMP[+b.dataset.view];if(g.done){openId(g.done.id);return}
+  $('#pgn').value=g.pgn;window.SRC=$('#isrc').value;$('#in').open=true;$('#view').classList.remove('on');$('#bar').style.display='none';$('#msg').textContent='Đã nạp ván. Chỉnh thời gian và số nước gợi ý rồi bấm Phân tích.';tab('analyze')};
 $('#irun').onclick=async()=>{
   const idx=[...document.querySelectorAll('.ick')].filter(c=>c.checked).map(c=>+c.dataset.i);if(!idx.length)return;
   $('#irun').disabled=true;$('#imsg').textContent='Đang phân tích hàng loạt, giữ nguyên trang này...';
@@ -62,7 +63,7 @@ $('#irun').onclick=async()=>{
     const i=idx[ev.i];if(i===undefined)return;const st=$(`#ig${i} .st`);
     if(ev.type==='b_progress')st.textContent=`· đang phân tích ${ev.done}/${ev.total}`;
     else if(ev.type==='b_done'){st.textContent=`· ✓ chính xác ${ev.summary.w.accuracy}% / ${ev.summary.b.accuracy}%`+(ev.cached?' (có sẵn) ':' ');
-      st.insertAdjacentHTML('afterend',`<a href="#" data-id="${ev.id}">mở</a>`)}
+      const nx=st.nextElementSibling;if(nx&&nx.matches('a'))nx.remove();st.insertAdjacentHTML('afterend',`<a href="#" data-id="${ev.id}">mở</a>`)}
     else if(ev.type==='b_error')st.textContent='· lỗi: '+ev.msg})}
   catch(e){$('#imsg').textContent='Lỗi: '+e.message}
   $('#irun').disabled=false;

@@ -35,6 +35,11 @@ def lookup(key, seconds, multipv):
         return r[0]["id"], json.loads(r[0]["data"])
 
 
+def find(key):  # ván này đã có trong lịch sử chưa (để đánh dấu ở danh sách nhập)
+    r = _q("SELECT id,seconds,multipv FROM games WHERE key=?", (key,))
+    return dict(r[0]) if r else None
+
+
 def save(key, res, source, seconds, multipv):
     h, S = res["headers"], res["summary"]
     _q("""INSERT INTO games(key,white,black,result,date,source,seconds,multipv,moves,acc_w,acc_b,created,data)
