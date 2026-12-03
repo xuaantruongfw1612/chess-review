@@ -187,31 +187,35 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}td{padd
 #moves button{border:0;background:transparent;padding:3px 8px;text-align:left;border-radius:6px}
 #moves button:hover{background:var(--raise)}#moves button.cur{background:var(--ink);color:var(--bg)!important}
 .side .panel{padding:14px}
+#tip{position:fixed;z-index:50;max-width:270px;background:#080c11;color:var(--ink);border:1px solid var(--amber);padding:7px 11px;border-radius:8px;font-size:13px;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+[data-tip]{cursor:help}button[data-tip]{cursor:pointer}
 </style></head><body><main>
 <h1>Phòng phân tích cờ vua</h1>
 <p class="sub" id="eng">Stockfish chạy trên server của bạn. Dán PGN rồi bấm phân tích.</p>
-<details class="panel" id="in" open><summary>Ván cờ</summary><div class="in">
-<textarea id="pgn" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ..." aria-label="PGN"></textarea>
-<div class="row"><input type="file" id="file" accept=".pgn,.txt" aria-label="Chọn file PGN">
-<label>Giây mỗi thế cờ <input type="number" id="secs" value="5" min="0.2" max="60" step="0.5"></label>
-<button class="go" id="run">Phân tích</button></div>
+<details class="panel" id="in" open><summary data-tip="Bấm để thu gọn hoặc mở lại ô nhập ván cờ">Ván cờ</summary><div class="in">
+<textarea id="pgn" data-tip="Dán nội dung PGN của ván cờ (tải từ Lichess hoặc Chess.com). Nếu có nhiều ván, chỉ phân tích ván đầu tiên" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ..." aria-label="PGN"></textarea>
+<div class="row"><input type="file" id="file" data-tip="Chọn file .pgn từ máy, nội dung sẽ tự điền vào ô bên trên" accept=".pgn,.txt" aria-label="Chọn file PGN">
+<label data-tip="Thời gian Stockfish suy nghĩ cho mỗi thế cờ. Càng nhiều giây càng chính xác nhưng càng lâu. Gợi ý: 3–5 giây để xem nhanh, 10–15 giây để phân tích sâu">Giây mỗi thế cờ <input type="number" id="secs" value="5" min="0.2" max="60" step="0.5"></label>
+<button class="go" id="run" data-tip="Gửi ván cờ cho Stockfish trên server để chấm điểm từng nước đi">Phân tích</button></div>
 <div id="bar"><i></i></div><div id="msg"></div></div></details>
 
 <section id="view">
 <div>
-<div class="bw"><div id="ev"><i></i><b></b></div>
-<div class="bd"><div id="board" role="img" aria-label="Bàn cờ"></div>
+<div class="bw"><div id="ev" data-tip="Thanh lợi thế: phần trắng càng cao thì Trắng càng hơn, phần tối càng cao thì Đen càng hơn. Số là điểm (đơn vị tốt), # nghĩa là sắp chiếu hết"><i></i><b></b></div>
+<div class="bd" data-tip="Ô vàng là nước vừa đi. Mũi tên vàng là nước engine cho là tốt hơn (chỉ hiện khi nước đi chưa phải tốt nhất)"><div id="board" role="img" aria-label="Bàn cờ"></div>
 <svg id="arr" viewBox="0 0 8 8"><defs><marker id="ah" markerWidth="3.2" markerHeight="3.2" refX="1.9" refY="1.6" orient="auto"><path d="M0,0L3.2,1.6L0,3.2z" fill="#f4b942"/></marker></defs><line id="al" stroke="#f4b942" stroke-width=".17" stroke-linecap="round" opacity=".85" marker-end="url(#ah)" style="display:none"/></svg></div></div>
 <div class="panel card" id="info"></div>
-<svg id="graph" viewBox="0 0 600 84" preserveAspectRatio="none" aria-label="Biểu đồ lợi thế"></svg>
-<div class="row ctl"><button id="first" aria-label="Đầu">⏮</button><button id="prev" aria-label="Lùi">◀</button><button id="next" aria-label="Tiến">▶</button><button id="last" aria-label="Cuối">⏭</button><button id="flip">Lật bàn</button></div>
+<svg id="graph" data-tip="Biểu đồ lợi thế theo từng nước: vùng sáng là phần Trắng nắm giữ. Bấm vào để nhảy tới nước đó" viewBox="0 0 600 84" preserveAspectRatio="none" aria-label="Biểu đồ lợi thế"></svg>
+<div class="row ctl"><button id="first" aria-label="Đầu" data-tip="Về thế cờ ban đầu (phím Home)">⏮</button><button id="prev" aria-label="Lùi" data-tip="Lùi một nước (phím ←)">◀</button><button id="next" aria-label="Tiến" data-tip="Tiến một nước (phím →)">▶</button><button id="last" aria-label="Cuối" data-tip="Tới nước cuối cùng (phím End)">⏭</button><button id="flip" data-tip="Quay bàn cờ để xem từ phía quân Đen">Lật bàn</button></div>
 </div>
 <div class="side"><div class="panel"><div class="acc" id="acc"></div><table id="sum"></table></div><div class="panel" id="moves"></div></div>
-</section></main>
+</section></main><div id="tip" role="tooltip"></div>
 <script>
 const $=s=>document.querySelector(s),G={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
 const NM={best:'Nước tốt nhất',excellent:'Rất tốt',good:'Tốt',inaccuracy:'Thiếu chính xác',mistake:'Sai lầm',blunder:'Sai lầm nghiêm trọng'};
 const MK={best:'',excellent:'',good:'',inaccuracy:'?!',mistake:'?',blunder:'??'};
+const TIP={best:'Trùng với nước engine chọn',excellent:'Gần như tốt bằng nước tốt nhất (mất dưới 2% xác suất thắng)',good:'Nước ổn, mất 2–5% xác suất thắng',inaccuracy:'Nước kém chính xác, mất 5–10% xác suất thắng (?!)',mistake:'Sai lầm, mất 10–20% xác suất thắng (?)',blunder:'Sai lầm nghiêm trọng, mất trên 20% xác suất thắng (??)'};
+const mt=p=>NM[p.cls]+(p.loss>0?' · mất '+p.loss+'% xác suất thắng':'')+(p.cls!=='best'&&p.best?' · engine chọn '+p.best:'');
 let R=null,cur=0,flip=false;
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>$('#pgn').value=t)};
 $('#run').onclick=async()=>{
@@ -236,9 +240,9 @@ const pct=cp=>50+50*(2/(1+Math.exp(-0.00368208*cp))-1);
 const fmt=cp=>Math.abs(cp)>=9000?'#':(cp>0?'+':'')+(cp/100).toFixed(1);
 function build(){
   const S=R.summary,rows=['best','excellent','good','inaccuracy','mistake','blunder'];
-  $('#acc').innerHTML=`<div><span>Trắng</span><b>${S.w.accuracy}%</b></div><div><span>Đen</span><b>${S.b.accuracy}%</b></div>`;
-  $('#sum').innerHTML=rows.map(r=>`<tr><td><span class="dot" style="background:var(--${r})"></span>${NM[r]}</td><td>${S.w[r]} / ${S.b[r]}</td></tr>`).join('');
-  let h='';R.plies.forEach((p,i)=>{if(i%2===0)h+=`<span class="n">${i/2+1}.</span>`;h+=`<button data-i="${i+1}" class="c-${p.cls}">${p.san}${MK[p.cls]}</button>`});
+  $('#acc').innerHTML=`<div data-tip="Độ chính xác của Trắng (0–100%): càng cao thì các nước càng gần lựa chọn của engine"><span>Trắng</span><b>${S.w.accuracy}%</b></div><div data-tip="Độ chính xác của Đen (0–100%): càng cao thì các nước càng gần lựa chọn của engine"><span>Đen</span><b>${S.b.accuracy}%</b></div>`;
+  $('#sum').innerHTML=rows.map(r=>`<tr data-tip="${TIP[r]}. Số liệu: Trắng / Đen"><td><span class="dot" style="background:var(--${r})"></span>${NM[r]}</td><td>${S.w[r]} / ${S.b[r]}</td></tr>`).join('');
+  let h='';R.plies.forEach((p,i)=>{if(i%2===0)h+=`<span class="n">${i/2+1}.</span>`;h+=`<button data-i="${i+1}" data-tip="${mt(p)}" class="c-${p.cls}">${p.san}${MK[p.cls]}</button>`});
   $('#moves').innerHTML=h;$('#moves').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
   const pts=[R.start_cp,...R.plies.map(p=>p.cp)].map(pct),W=600/Math.max(1,pts.length-1);
   $('#graph').innerHTML=`<rect width="600" height="84" fill="#10171f"/><polygon points="0,84 ${pts.map((v,i)=>`${i*W},${84-v*.84}`).join(' ')} 600,84" fill="#dfe7ee" opacity=".92"/><line x1="0" x2="600" y1="42" y2="42" stroke="#f4b942" stroke-dasharray="4" opacity=".6"/><line id="gx" y1="0" y2="84" stroke="#f4b942" stroke-width="2"/>`;
@@ -263,6 +267,14 @@ function render(){
   document.querySelectorAll('#moves button').forEach(b=>b.classList.toggle('cur',+b.dataset.i===cur));
   const c=document.querySelector('#moves .cur');if(c)c.scrollIntoView({block:'nearest'});
 }
+const tip=$('#tip');
+function place(x,y){const w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>innerWidth-8)x-=w+28;if(y+h>innerHeight-8)y-=h+32;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px'}
+function showTip(t,x,y){tip.textContent=t.dataset.tip;tip.style.opacity=1;place(x,y)}
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');t?showTip(t,e.clientX+14,e.clientY+16):tip.style.opacity=0});
+document.addEventListener('mousemove',e=>{if(tip.style.opacity==='1')place(e.clientX+14,e.clientY+16)});
+document.addEventListener('mouseout',e=>{if(!e.relatedTarget)tip.style.opacity=0});
+document.addEventListener('focusin',e=>{const t=e.target.closest('[data-tip]');if(t){const r=t.getBoundingClientRect();showTip(t,r.left,r.bottom+8)}});
+document.addEventListener('focusout',()=>tip.style.opacity=0);
 $('#first').onclick=()=>go(0);$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);$('#last').onclick=()=>go(1e9);
 $('#flip').onclick=()=>{flip=!flip;render()};
 $('#graph').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*R.plies.length))};
