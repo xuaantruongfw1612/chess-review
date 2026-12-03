@@ -35,6 +35,18 @@ $('#cancel').onclick=async()=>{$('#cancel').disabled=true;$('#jtxt').textContent
 const th=$('#theme');th.value=document.documentElement.dataset.theme;
 th.onchange=()=>{document.documentElement.dataset.theme=th.value;try{localStorage.theme=th.value}catch(e){}};
 
+// ---- bộ quân & màu bàn cờ ----
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const BOARDS={green:['#eeeed2','#769656','rgba(246,246,105,.6)'],brown:['#f0d9b5','#b58863','rgba(255,214,90,.5)'],
+  blue:['#dee3e6','#8ca2ad','rgba(255,214,90,.5)'],gray:['#e6e6e6','#8f8f8f','rgba(255,214,90,.5)']};
+const pcs=document.head.appendChild(document.createElement('style'));
+function applyPieces(n){const s=PIECES[n]||PIECES.cburnett;let c='';for(const k in s)c+=`.pc.${k}{background-image:url("${s[k]}")}`;pcs.textContent=c}
+function applyBoard(n){const r=document.documentElement.style,b=BOARDS[n];['--lt','--dk','--hl'].forEach((v,i)=>b?r.setProperty(v,b[i]):r.removeProperty(v))}
+{const p=PIECES[LS('pset')]?LS('pset'):'cburnett',b=BOARDS[LS('bset')]?LS('bset'):'';
+ $('#pset').value=p;$('#bset').value=b;applyPieces(p);applyBoard(b);
+ $('#pset').onchange=e=>{applyPieces(e.target.value);LS('pset',e.target.value)};
+ $('#bset').onchange=e=>{applyBoard(e.target.value);LS('bset',e.target.value)}}
+
 // ---- tab ----
 function tab(n){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+n));

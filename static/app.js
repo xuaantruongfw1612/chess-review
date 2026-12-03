@@ -46,7 +46,7 @@ function render(){
   let out='';
   for(let k=0;k<64;k++){
     const i=flip?63-k:k,y=i>>3,x=i&7,nm='abcdefgh'[x]+(8-y),c=grid[i],cl=['sq',(x+y)%2?'d':'l'];if(last.includes(nm))cl.push('h');
-    out+=`<div class="${cl.join(' ')}">${k%8===0?`<small class="r">${8-y}</small>`:''}${k>55?`<small class="f">${nm[0]}</small>`:''}${c?`<span class="pc ${c===c.toUpperCase()?'w':'k'}">${G[c.toUpperCase()]}</span>`:''}</div>`}
+    out+=`<div class="${cl.join(' ')}">${k%8===0?`<small class="r">${8-y}</small>`:''}${k>55?`<small class="f">${nm[0]}</small>`:''}${c?`<span class="pc ${(c===c.toUpperCase()?'w':'b')+c.toUpperCase()}"></span>`:''}</div>`}
   $('#board').innerHTML=out;
   const al=$('#al');
   if(p&&p.cls!=='best'&&p.best_uci){const[a,b]=xy(p.best_uci.slice(0,2)),[c,d]=xy(p.best_uci.slice(2,4));al.setAttribute('x1',a);al.setAttribute('y1',b);al.setAttribute('x2',c);al.setAttribute('y2',d);al.style.display=''}else al.style.display='none';

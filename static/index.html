@@ -5,7 +5,7 @@
 <script>try{document.documentElement.dataset.theme=localStorage.theme||'midnight'}catch(e){document.documentElement.dataset.theme='midnight'}</script></head><body><main>
 <header class="top"><div><h1>Phòng phân tích cờ vua</h1>
 <p class="sub" id="eng">Stockfish chạy trên server của bạn. Dán PGN rồi bấm phân tích.</p></div>
-<select id="theme" aria-label="Giao diện" data-tip="Đổi giao diện màu (lưu lại cho lần sau)"><option value="midnight">Đêm</option><option value="paper">Sáng</option><option value="wood">Gỗ</option><option value="forest">Rừng</option></select></header>
+<div class="opts"><select id="pset" aria-label="Bộ quân cờ" data-tip="Chọn kiểu quân cờ (lưu lại cho lần sau)"><option value="cburnett">Quân: Cổ điển</option><option value="merida">Quân: Merida</option><option value="alpha">Quân: Alpha</option><option value="cardinal">Quân: Cardinal</option><option value="staunty">Quân: Staunty</option></select><select id="bset" aria-label="Màu bàn cờ" data-tip="Chọn màu bàn cờ (lưu lại cho lần sau)"><option value="">Bàn: theo giao diện</option><option value="green">Bàn: Xanh lá</option><option value="brown">Bàn: Nâu gỗ</option><option value="blue">Bàn: Xanh dương</option><option value="gray">Bàn: Xám</option></select><select id="theme" aria-label="Giao diện" data-tip="Đổi giao diện màu (lưu lại cho lần sau)"><option value="midnight">Đêm</option><option value="paper">Sáng</option><option value="wood">Gỗ</option><option value="forest">Rừng</option></select></div></header>
 <nav id="tabs"><button data-tab="analyze" class="on" data-tip="Dán PGN và xem phân tích từng nước">Phân tích</button><button data-tab="import" data-tip="Lấy ván từ Lichess hoặc Chess.com và phân tích hàng loạt">Nhập ván</button><button data-tab="history" data-tip="Các ván đã phân tích, mở lại ngay không cần chạy lại">Lịch sử</button><button data-tab="stats" data-tip="Thống kê điểm yếu của một người chơi qua nhiều ván">Thống kê</button></nav>
 <div class="panel" id="job" hidden><span id="jtxt"></span><button id="cancel" data-tip="Dừng phân tích đang chạy (các ván hàng loạt đã xong vẫn được giữ trong Lịch sử)">Hủy phân tích</button></div>
 <div class="tab on" id="t-analyze"><details class="panel" id="in" open><summary data-tip="Bấm để thu gọn hoặc mở lại ô nhập ván cờ">Ván cờ</summary><div class="in">
@@ -40,4 +40,4 @@
 <div class="tab" id="t-history"><div id="hlist" class="list"></div></div>
 <div class="tab" id="t-stats"><div id="stats"></div></div>
 </main><div id="tip" role="tooltip"></div>
-<script src="/app.js"></script><script src="/pages.js"></script></body></html>
+<script src="/app.js"></script><script src="/pieces.js"></script><script src="/pages.js"></script></body></html>
