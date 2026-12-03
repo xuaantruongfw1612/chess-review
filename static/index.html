@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phòng phân tích cờ vua</title>
+<link rel="stylesheet" href="/style.css">
+<script>try{document.documentElement.dataset.theme=localStorage.theme||'midnight'}catch(e){document.documentElement.dataset.theme='midnight'}</script></head><body><main>
+<header class="top"><div><h1>Phòng phân tích cờ vua</h1>
+<p class="sub" id="eng">Stockfish chạy trên server của bạn. Dán PGN rồi bấm phân tích.</p></div>
+<select id="theme" aria-label="Giao diện" data-tip="Đổi giao diện màu (lưu lại cho lần sau)"><option value="midnight">Đêm</option><option value="paper">Sáng</option><option value="wood">Gỗ</option><option value="forest">Rừng</option></select></header>
+<nav id="tabs"><button data-tab="analyze" class="on" data-tip="Dán PGN và xem phân tích từng nước">Phân tích</button><button data-tab="import" data-tip="Lấy ván từ Lichess hoặc Chess.com và phân tích hàng loạt">Nhập ván</button><button data-tab="history" data-tip="Các ván đã phân tích, mở lại ngay không cần chạy lại">Lịch sử</button><button data-tab="stats" data-tip="Thống kê điểm yếu của một người chơi qua nhiều ván">Thống kê</button></nav>
+<div class="tab on" id="t-analyze"><details class="panel" id="in" open><summary data-tip="Bấm để thu gọn hoặc mở lại ô nhập ván cờ">Ván cờ</summary><div class="in">
+<textarea id="pgn" data-tip="Dán nội dung PGN của ván cờ (tải từ Lichess hoặc Chess.com). Nếu có nhiều ván, chỉ phân tích ván đầu tiên" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ..." aria-label="PGN"></textarea>
+<div class="row"><input type="file" id="file" data-tip="Chọn file .pgn từ máy, nội dung sẽ tự điền vào ô bên trên" accept=".pgn,.txt" aria-label="Chọn file PGN">
+<label data-tip="Thời gian Stockfish suy nghĩ cho mỗi thế cờ. Càng nhiều giây càng chính xác nhưng càng lâu. Gợi ý: 3–5 giây để xem nhanh, 10–15 giây để phân tích sâu">Giây mỗi thế cờ <input type="number" id="secs" value="5" min="0.2" max="60" step="0.5"></label>
+<label data-tip="Số nước tốt nhất engine liệt kê cho mỗi thế cờ (MultiPV). Nhiều hơn thì mỗi nước được ít thời gian phân tích hơn">Nước gợi ý <select id="mpv"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<button class="go" id="run" data-tip="Gửi ván cờ cho Stockfish trên server để chấm điểm từng nước đi">Phân tích</button></div>
+<div id="bar"><i></i></div><div id="msg"></div></div></details>
+
+<section id="view">
+<div>
+<div class="bw"><div id="ev" data-tip="Thanh lợi thế: phần trắng càng cao thì Trắng càng hơn, phần tối càng cao thì Đen càng hơn. Số là điểm (đơn vị tốt), # nghĩa là sắp chiếu hết"><i></i><b></b></div>
+<div class="bd" data-tip="Ô vàng là nước vừa đi. Mũi tên vàng là nước engine cho là tốt hơn (chỉ hiện khi nước đi chưa phải tốt nhất)"><div id="board" role="img" aria-label="Bàn cờ"></div>
+<svg id="arr" viewBox="0 0 8 8"><defs><marker id="ah" markerWidth="3.2" markerHeight="3.2" refX="1.9" refY="1.6" orient="auto"><path d="M0,0L3.2,1.6L0,3.2z" style="fill:var(--amber)"/></marker></defs><line id="al" stroke-width=".17" stroke-linecap="round" opacity=".85" marker-end="url(#ah)" style="display:none;stroke:var(--amber)"/></svg></div></div>
+<div class="panel card" id="info"></div>
+<div class="panel" id="cands" data-tip="Các nước engine đánh giá tốt nhất ở thế cờ đang xem, kèm điểm (theo phía Trắng) và biến chính"></div>
+<svg id="graph" data-tip="Biểu đồ lợi thế theo từng nước: vùng sáng là phần Trắng nắm giữ. Bấm vào để nhảy tới nước đó" viewBox="0 0 600 84" preserveAspectRatio="none" aria-label="Biểu đồ lợi thế"></svg>
+<div class="row ctl"><button id="first" aria-label="Đầu" data-tip="Về thế cờ ban đầu (phím Home)">⏮</button><button id="prev" aria-label="Lùi" data-tip="Lùi một nước (phím ←)">◀</button><button id="next" aria-label="Tiến" data-tip="Tiến một nước (phím →)">▶</button><button id="last" aria-label="Cuối" data-tip="Tới nước cuối cùng (phím End)">⏭</button><button id="flip" data-tip="Quay bàn cờ để xem từ phía quân Đen">Lật bàn</button></div>
+</div>
+<div class="side"><div class="panel"><div class="acc" id="acc"></div><table id="sum"></table></div><div class="panel" id="moves"></div></div>
+</section></div>
+<div class="tab" id="t-import"><div class="panel" style="padding:18px"><div class="row" style="margin-top:0">
+<select id="isrc" aria-label="Nguồn" data-tip="Chọn trang web để lấy ván cờ"><option value="lichess">Lichess</option><option value="chesscom">Chess.com</option></select>
+<input type="text" id="iq" style="flex:1;min-width:220px" placeholder="Tên tài khoản (hoặc link một ván nếu dùng Lichess)" aria-label="Tài khoản" data-tip="Nhập tên tài khoản để lấy các ván gần nhất. Với Lichess có thể dán link một ván, ví dụ lichess.org/AbCd1234">
+<label data-tip="Số ván gần nhất cần lấy (tối đa 50)">Số ván <input type="number" id="icnt" value="10" min="1" max="50"></label>
+<button class="go" id="iget" data-tip="Tải danh sách ván (chưa phân tích)">Tải danh sách</button></div><div id="imsg" class="sub" style="margin:10px 0 0"></div></div>
+<div id="ibatch" hidden><div class="row"><label data-tip="Chọn hoặc bỏ chọn tất cả ván trong danh sách"><input type="checkbox" id="iall" checked> Chọn tất cả</label>
+<label data-tip="Thời gian cho mỗi thế cờ khi chạy hàng loạt. Nên để thấp (2–4 giây) vì có nhiều ván">Giây mỗi thế cờ <input type="number" id="bsecs" value="3" min="0.2" max="30" step="0.5"></label>
+<button class="go" id="irun" data-tip="Phân tích lần lượt các ván đã chọn. Kết quả tự lưu vào lịch sử và thống kê">Phân tích hàng loạt</button></div></div>
+<div id="ilist" class="list"></div></div>
+<div class="tab" id="t-history"><div id="hlist" class="list"></div></div>
+<div class="tab" id="t-stats"><div id="stats"></div></div>
+</main><div id="tip" role="tooltip"></div>
+<script src="/app.js"></script><script src="/pages.js"></script></body></html>

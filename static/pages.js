@@ -1,0 +1,91 @@
+// Các tab: Nhập ván, Lịch sử, Thống kê, cùng đổi giao diện. Nạp sau app.js.
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+async function stream(url,body,on){
+  const res=await post(url,body),rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let k;while((k=buf.indexOf('\n\n'))>=0){on(JSON.parse(buf.slice(buf.indexOf('data: ')+6,k)));buf=buf.slice(k+2)}}}
+
+// ---- giao diện màu ----
+const th=$('#theme');th.value=document.documentElement.dataset.theme;
+th.onchange=()=>{document.documentElement.dataset.theme=th.value;try{localStorage.theme=th.value}catch(e){}};
+
+// ---- tab ----
+function tab(n){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+n));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));
+  if(n==='history')loadHistory();if(n==='stats')loadStats();
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.tab)};
+$('#pgn').addEventListener('input',()=>window.SRC=null);
+
+async function openId(id){const r=await fetch('/api/game?id='+id);if(r.ok){openResult(await r.json());tab('analyze')}}
+
+// ---- lịch sử ----
+async function loadHistory(){
+  const L=await (await fetch('/api/history')).json();
+  $('#hlist').innerHTML=L.length?L.map(g=>`<div class="panel g"><div><div class="t">${esc(g.white)} – ${esc(g.black)}</div>
+    <div class="m">${esc(g.result)} · ${esc(g.date)} · ${g.moves} nước · chính xác ${g.acc_w}% / ${g.acc_b}% · ${g.seconds}s, ${g.multipv} gợi ý · ${esc(g.source)}</div></div>
+    <div class="a"><button data-open="${g.id}" data-tip="Mở lại kết quả, không phải chạy lại">Mở</button><button data-del="${g.id}" data-tip="Xóa ván này khỏi lịch sử">Xóa</button></div></div>`).join('')
+    :'<p class="sub">Chưa có ván nào. Ván đã phân tích sẽ tự lưu ở đây.</p>';
+}
+$('#hlist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.open)openId(b.dataset.open);
+  else if(b.dataset.del&&confirm('Xóa ván này khỏi lịch sử?')){await post('/api/delete',{id:+b.dataset.del});loadHistory()}};
+
+// ---- nhập ván + hàng loạt ----
+let IMP=[];
+$('#iget').onclick=async()=>{
+  const q=$('#iq').value.trim();if(!q){$('#imsg').textContent='Hãy nhập tên tài khoản hoặc link ván.';return}
+  $('#iget').disabled=true;$('#imsg').textContent='Đang tải...';$('#ilist').innerHTML='';$('#ibatch').hidden=true;
+  try{
+    const d=await (await post('/api/import',{source:$('#isrc').value,query:q,count:+$('#icnt').value||10})).json();
+    if(d.error)$('#imsg').textContent=d.error;
+    else{IMP=d.games;$('#imsg').textContent=`Tìm thấy ${IMP.length} ván.`;$('#ibatch').hidden=false;
+      $('#ilist').innerHTML=IMP.map((g,i)=>`<div class="panel g c" id="ig${i}"><input type="checkbox" class="ick" data-i="${i}" checked aria-label="Chọn ván">
+        <div><div class="t">${esc(g.white)} – ${esc(g.black)}</div><div class="m">${esc(g.result)} · ${esc(g.date)} · ${g.moves} nước <span class="st"></span></div></div>
+        <div class="a"><button data-view="${i}" data-tip="Phân tích ván này ngay trong tab Phân tích">Xem</button></div></div>`).join('')}
+  }catch(e){$('#imsg').textContent='Lỗi: '+e.message}
+  $('#iget').disabled=false;
+};
+$('#iall').onchange=e=>document.querySelectorAll('.ick').forEach(c=>c.checked=e.target.checked);
+$('#ilist').onclick=e=>{
+  const a=e.target.closest('a[data-id]');if(a){e.preventDefault();openId(a.dataset.id);return}
+  const b=e.target.closest('button[data-view]');if(!b)return;
+  $('#pgn').value=IMP[+b.dataset.view].pgn;window.SRC=$('#isrc').value;tab('analyze');$('#run').click()};
+$('#irun').onclick=async()=>{
+  const idx=[...document.querySelectorAll('.ick')].filter(c=>c.checked).map(c=>+c.dataset.i);if(!idx.length)return;
+  $('#irun').disabled=true;$('#imsg').textContent='Đang phân tích hàng loạt, giữ nguyên trang này...';
+  idx.forEach(i=>$(`#ig${i} .st`).textContent='· chờ');
+  try{await stream('/api/batch',{games:idx.map(i=>IMP[i].pgn),seconds:+$('#bsecs').value||3,multipv:1,source:$('#isrc').value},ev=>{
+    if(ev.type==='batch_end'){$('#imsg').textContent='Xong. Kết quả đã lưu vào Lịch sử và Thống kê.';return}
+    const i=idx[ev.i];if(i===undefined)return;const st=$(`#ig${i} .st`);
+    if(ev.type==='b_progress')st.textContent=`· đang phân tích ${ev.done}/${ev.total}`;
+    else if(ev.type==='b_done'){st.textContent=`· ✓ chính xác ${ev.summary.w.accuracy}% / ${ev.summary.b.accuracy}%`+(ev.cached?' (có sẵn) ':' ');
+      st.insertAdjacentHTML('afterend',`<a href="#" data-id="${ev.id}">mở</a>`)}
+    else if(ev.type==='b_error')st.textContent='· lỗi: '+ev.msg})}
+  catch(e){$('#imsg').textContent='Lỗi: '+e.message}
+  $('#irun').disabled=false;
+};
+
+// ---- thống kê ----
+async function loadStats(p){
+  const r=await (await fetch('/api/stats'+(p?'?player='+encodeURIComponent(p):''))).json(),box=$('#stats');
+  if(!r.player||!r.games){box.innerHTML='<p class="sub">Chưa đủ dữ liệu. Hãy phân tích vài ván (nhất là bằng "Nhập ván" và phân tích hàng loạt) rồi quay lại.</p>';return}
+  const PH={open:['Khai cuộc','nước 1–12'],mid:['Trung cuộc','nước 13–35'],end:['Tàn cuộc','nước 36 trở đi']};
+  const rate=x=>x.moves?(x.inacc+x.mistake+x.blunder)/x.moves*100:0;
+  const worst=Object.keys(r.phases).filter(k=>r.phases[k].moves>=5).sort((a,b)=>rate(r.phases[b])-rate(r.phases[a]))[0];
+  const rows=Object.entries(r.phases).map(([k,x])=>`<div class="ph" data-tip="Tỉ lệ nước đi bị đánh giá là thiếu chính xác, sai lầm hoặc sai lầm nghiêm trọng trong giai đoạn này"><div><b>${PH[k][0]}</b> <span class="m">${PH[k][1]}</span></div>
+    <div class="bar2"><i style="width:${Math.min(100,rate(x)*2.5)}%"></i></div>
+    <div class="m">${x.moves?rate(x).toFixed(0)+'% nước có lỗi':'chưa có dữ liệu'} · ${x.inacc} thiếu chính xác, ${x.mistake} sai lầm, ${x.blunder} nghiêm trọng (${x.moves} nước)</div></div>`).join('');
+  const T=r.trend,W=T.length>1?600/(T.length-1):0,pts=T.map((t,i)=>`${i*W},${84-t.acc*.84}`).join(' ');
+  box.innerHTML=`<div class="row" style="margin:0 0 14px"><label>Người chơi <select id="spl">${r.players.map(n=>`<option ${n===r.player?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+  <div class="acc cards4"><div><span>Số ván</span><b>${r.games}</b></div><div data-tip="Thắng / Hòa / Thua"><span>Thắng / Hòa / Thua</span><b>${r.wdl.join(' / ')}</b></div>
+  <div data-tip="Độ chính xác trung bình qua mọi ván"><span>Chính xác trung bình</span><b>${r.avg_acc}%</b></div>
+  <div><span>Cầm Trắng / Đen</span><b>${r.acc_w??'–'} / ${r.acc_b??'–'}</b></div></div>
+  ${worst?`<p class="sub" style="margin:16px 0 0">Bạn mắc nhiều lỗi nhất ở <b>${PH[worst][0].toLowerCase()}</b> (${rate(r.phases[worst]).toFixed(0)}% số nước có lỗi).</p>`:''}
+  <div class="panel" style="padding:4px 16px 14px;margin-top:12px">${rows}</div>
+  <div class="panel" style="padding:12px 16px;margin-top:12px" data-tip="Độ chính xác từng ván theo thứ tự thời gian phân tích"><div class="m">Độ chính xác theo từng ván</div>
+  <svg viewBox="0 0 600 84" preserveAspectRatio="none" style="width:100%;height:84px;display:block"><polyline points="${pts}" fill="none" style="stroke:var(--amber)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div>`;
+  $('#spl').onchange=e=>loadStats(e.target.value);
+}
