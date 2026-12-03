@@ -57,8 +57,21 @@ function render(){
   $('#cands').style.display=cd.length?'':'none';
   $('#cands').innerHTML='<div class="ch">Nước gợi ý tại thế cờ này</div>'+cd.map(c=>`<div class="cd" data-tip="${c.pv.join(' ')}"><b>${c.san}</b><span>${fmt(c.cp)}</span><span class="pv">${c.pv.slice(1).join(' ')}</span></div>`).join('');
   const gx=cur*600/R.plies.length;$('#gx').setAttribute('x1',gx);$('#gx').setAttribute('x2',gx);
+  live();
   document.querySelectorAll('#moves button').forEach(b=>b.classList.toggle('cur',+b.dataset.i===cur));
   const c=document.querySelector('#moves .cur'),m=$('#moves');if(c){const t=c.offsetTop,h=c.offsetHeight;if(t<m.scrollTop+4)m.scrollTop=Math.max(0,t-4);else if(t+h>m.scrollTop+m.clientHeight)m.scrollTop=t+h-m.clientHeight+4}
+}
+const accOf=l=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*l)-3.1669));
+function live(){  // bảng thống kê tính đến nước đang xem
+  const K=['best','excellent','good','inaccuracy','mistake','blunder'],A={w:[],b:[]},C={w:{},b:{}};
+  K.forEach(k=>{C.w[k]=0;C.b[k]=0});
+  R.plies.slice(0,cur).forEach(p=>{A[p.color].push(accOf(p.loss));C[p.color][p.cls]++});
+  const done=cur>=R.plies.length,S=R.summary;
+  const ac=k=>done?S[k].accuracy+'%':A[k].length?(Math.round(A[k].reduce((x,y)=>x+y)/A[k].length*10)/10)+'%':'–';
+  const n=(k,r)=>done?S[k][r]:C[k][r];
+  $('#live').innerHTML=`<div class="m" style="margin-bottom:8px">Tính đến nước đang xem (${cur}/${R.plies.length})</div>
+  <div class="acc"><div data-tip="Độ chính xác của Trắng tính đến nước đang xem"><span>Trắng</span><b>${ac('w')}</b></div><div data-tip="Độ chính xác của Đen tính đến nước đang xem"><span>Đen</span><b>${ac('b')}</b></div></div>
+  <table>${K.map(r=>`<tr data-tip="${TIP[r]}. Số liệu: Trắng / Đen"><td><span class="dot" style="background:var(--${r})"></span>${NM[r]}</td><td>${n('w',r)} / ${n('b',r)}</td></tr>`).join('')}</table>`;
 }
 const tip=$('#tip');
 function place(x,y){const w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>innerWidth-8)x-=w+28;if(y+h>innerHeight-8)y-=h+32;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px'}
